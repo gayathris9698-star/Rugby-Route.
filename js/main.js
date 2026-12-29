@@ -300,6 +300,15 @@ function getGoalAreas() {
   const inGoalW = fieldW * 0.08;
   const goalX = canvas.width - padX - inGoalW;
 
+  if (gameState.level === 4) {
+    const zoneH = 135;
+    return [
+      { x: goalX, y: padY, width: inGoalW, height: zoneH, label: "TARGET A", requiredRoute: "top" },
+      { x: goalX, y: padY + (fieldH - zoneH) / 2, width: inGoalW, height: zoneH, label: "TARGET B", requiredRoute: "center" },
+      { x: goalX, y: padY + fieldH - zoneH, width: inGoalW, height: zoneH, label: "TARGET C", requiredRoute: "bottom" },
+    ];
+  }
+
   if (gameState.level === 2) {
     const zoneH = 165;
     return [
@@ -481,7 +490,7 @@ function update(deltaTime) {
     }
   } else if (checkGoalReached()) {
     const routeBonus = validateSelectedRoute().isValid ? 50 : 0;
-    addScore(100 + routeBonus);
+    addScore(100 * gameState.level + routeBonus);
     gameState.isRunning = false;
     gameState.isWon = true;
     setStatus("Try Scored!", "win");
