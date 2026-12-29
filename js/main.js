@@ -6,7 +6,9 @@ const timerEl = document.getElementById("timer");
 const levelEl = document.getElementById("level");
 const statusEl = document.getElementById("status");
 const startBtn = document.getElementById("start-btn");
+const pauseBtn = document.getElementById("pause-btn");
 const resetBtn = document.getElementById("reset-btn");
+const exitBtn = document.getElementById("exit-btn");
 const routeBtns = document.querySelectorAll(".route-btn");
 
 const ROUTES = {
@@ -36,6 +38,7 @@ function saveBestScore(score) {
 
 const gameState = {
   isRunning: false,
+  isPaused: false,
   isGameOver: false,
   isWon: false,
   isTimeUp: false,
@@ -50,19 +53,32 @@ const gameState = {
   animationId: null,
 };
 
-function updateStartButton() {
-  if (gameState.isRunning) {
+function updateControlButtons() {
+  if (gameState.isRunning && !gameState.isPaused) {
     startBtn.textContent = "Playing...";
     startBtn.disabled = true;
+    pauseBtn.textContent = "Pause";
+    pauseBtn.disabled = false;
+  } else if (gameState.isRunning && gameState.isPaused) {
+    startBtn.textContent = "Resume";
+    startBtn.disabled = false;
+    pauseBtn.textContent = "Resume";
+    pauseBtn.disabled = false;
   } else if (gameState.isWon && gameState.level < 5) {
     startBtn.textContent = `Next Level (${gameState.level + 1})`;
     startBtn.disabled = false;
+    pauseBtn.textContent = "Pause";
+    pauseBtn.disabled = true;
   } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     startBtn.textContent = "Play Again";
     startBtn.disabled = false;
+    pauseBtn.textContent = "Pause";
+    pauseBtn.disabled = true;
   } else {
     startBtn.textContent = "Start Game";
     startBtn.disabled = false;
+    pauseBtn.textContent = "Pause";
+    pauseBtn.disabled = true;
   }
 }
 
