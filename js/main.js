@@ -209,6 +209,29 @@ window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
+function getGoalArea() {
+  const padX = 24;
+  const padY = 20;
+  const fieldW = canvas.width - padX * 2;
+  const fieldH = canvas.height - padY * 2;
+  const inGoalW = fieldW * 0.08;
+  return {
+    x: canvas.width - padX - inGoalW,
+    y: padY,
+    width: inGoalW,
+    height: fieldH,
+  };
+}
+
+function checkGoalReached() {
+  const goal = getGoalArea();
+  return (
+    player.x + player.radius >= goal.x &&
+    player.y >= goal.y &&
+    player.y <= goal.y + goal.height
+  );
+}
+
 function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1;
   const dy = y2 - y1;
@@ -297,7 +320,7 @@ function update(deltaTime) {
       gameState.score += 50;
       scoreEl.textContent = gameState.score;
     }
-  } else if (player.x + player.radius >= tryLineX) {
+  } else if (checkGoalReached()) {
     gameState.score += 100;
     scoreEl.textContent = gameState.score;
     gameState.isRunning = false;
@@ -434,9 +457,32 @@ function drawDefenders() {
   ctx.restore();
 }
 
+function drawGoalArea() {
+  const goal = getGoalArea();
+  ctx.save();
+  ctx.fillStyle = gameState.step1Cleared
+    ? "rgba(52, 211, 153, 0.22)"
+    : "rgba(250, 204, 21, 0.14)";
+  ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+
+  ctx.strokeStyle = gameState.step1Cleared ? "#34d399" : "#facc15";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(goal.x, goal.y, goal.width, goal.height);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.translate(goal.x + goal.width / 2, goal.y + goal.height / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText("TRY ZONE", 0, 0);
+  ctx.restore();
+}
+
 function render() {
   clearCanvas();
   drawField();
+  drawGoalArea();
   drawRoutePreview();
   drawDefenders();
   drawPlayer();
