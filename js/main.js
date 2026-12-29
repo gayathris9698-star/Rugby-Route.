@@ -622,6 +622,39 @@ function drawVictoryScreen() {
   ctx.restore();
 }
 
+function drawGameOverScreen(reasonTitle) {
+  ctx.save();
+  ctx.fillStyle = "rgba(40, 10, 10, 0.8)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+
+  ctx.strokeStyle = "#f87171";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(cx - 260, cy - 95, 520, 190);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "bold 34px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(reasonTitle, cx, cy - 42);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.fillText(
+    `Level: ${gameState.level}   |   Score: ${gameState.score}   |   Best: ${gameState.bestScore}`,
+    cx,
+    cy + 6
+  );
+
+  ctx.fillStyle = "#fecaca";
+  ctx.font = "16px system-ui, sans-serif";
+  ctx.fillText("Press Reset or Start Game to try again", cx, cy + 52);
+
+  ctx.restore();
+}
+
 function render() {
   clearCanvas();
   drawField();
@@ -633,15 +666,9 @@ function render() {
   if (gameState.isWon) {
     drawVictoryScreen();
   } else if (gameState.isTimeUp) {
-    drawOverlayText(
-      "Time's Up!",
-      `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to try again`
-    );
+    drawGameOverScreen("TIME'S UP! GAME OVER");
   } else if (gameState.isGameOver) {
-    drawOverlayText(
-      "Tackled!",
-      `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to try again`
-    );
+    drawGameOverScreen("TACKLED! GAME OVER");
   } else if (!gameState.isRunning) {
     drawOverlayText("Rugby Route", "Press Start Game to kick off");
   }
