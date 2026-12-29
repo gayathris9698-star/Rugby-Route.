@@ -530,19 +530,19 @@ function update(deltaTime) {
     if (route) {
       const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
       const targetX = tryLineX + player.radius;
-      const targetY = route.targetY;
-      const dyToLane = targetY - player.y;
+      const step1X = 430;
+      const waypointX = player.x < step1X ? step1X : targetX;
+      const waypointY = route.targetY;
+      const toX = waypointX - player.x;
+      const toY = waypointY - player.y;
+      const dist = Math.hypot(toX, toY);
 
-      if (Math.abs(dyToLane) > 4) {
-        const dist = Math.hypot(120, dyToLane);
-        dx = 120 / dist;
-        dy = dyToLane / dist;
+      if (dist > 2) {
+        dx = toX / dist;
+        dy = toY / dist;
       } else {
-        player.y = targetY;
-        if (targetX - player.x > 0) {
-          dx = 1;
-          dy = 0;
-        }
+        player.x = waypointX;
+        player.y = waypointY;
       }
     }
   }
