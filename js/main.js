@@ -18,6 +18,125 @@ function clearCanvas() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
+function drawField() {
+  const padX = 24;
+  const padY = 20;
+  const fieldW = canvas.width - padX * 2;
+  const fieldH = canvas.height - padY * 2;
+  const left = padX;
+  const right = padX + fieldW;
+  const top = padY;
+  const bottom = padY + fieldH;
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+
+  const inGoalW = fieldW * 0.08;
+  const leftTryX = left + inGoalW;
+  const rightTryX = right - inGoalW;
+  const playW = rightTryX - leftTryX;
+
+  ctx.save();
+
+  // Subtle shading for left and right goal areas (in-goal)
+  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+  ctx.fillRect(left, top, inGoalW, fieldH);
+  ctx.fillRect(rightTryX, top, inGoalW, fieldH);
+
+  // Outer field boundaries (touchlines & dead-ball lines)
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(left, top, fieldW, fieldH);
+
+  // Try lines (goal lines)
+  ctx.beginPath();
+  ctx.moveTo(leftTryX, top);
+  ctx.lineTo(leftTryX, bottom);
+  ctx.moveTo(rightTryX, top);
+  ctx.lineTo(rightTryX, bottom);
+  ctx.stroke();
+
+  // Halfway (center) line
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(centerX, top);
+  ctx.lineTo(centerX, bottom);
+  ctx.stroke();
+
+  // Center kick-off mark
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 22-meter lines
+  const line22Offset = playW * 0.22;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(leftTryX + line22Offset, top);
+  ctx.lineTo(leftTryX + line22Offset, bottom);
+  ctx.moveTo(rightTryX - line22Offset, top);
+  ctx.lineTo(rightTryX - line22Offset, bottom);
+  ctx.stroke();
+
+  // 10-meter dashed lines on each side of halfway
+  const line10Offset = playW * 0.10;
+  ctx.save();
+  ctx.setLineDash([8, 8]);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+  ctx.beginPath();
+  ctx.moveTo(centerX - line10Offset, top);
+  ctx.lineTo(centerX - line10Offset, bottom);
+  ctx.moveTo(centerX + line10Offset, top);
+  ctx.lineTo(centerX + line10Offset, bottom);
+  ctx.stroke();
+  ctx.restore();
+
+  // 5-meter & 15-meter dashed touchline markings
+  const mark5YTop = top + fieldH * 0.08;
+  const mark5YBot = bottom - fieldH * 0.08;
+  const mark15YTop = top + fieldH * 0.22;
+  const mark15YBot = bottom - fieldH * 0.22;
+
+  ctx.save();
+  ctx.setLineDash([6, 10]);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(leftTryX, mark5YTop);
+  ctx.lineTo(rightTryX, mark5YTop);
+  ctx.moveTo(leftTryX, mark5YBot);
+  ctx.lineTo(rightTryX, mark5YBot);
+  ctx.moveTo(leftTryX, mark15YTop);
+  ctx.lineTo(rightTryX, mark15YTop);
+  ctx.moveTo(leftTryX, mark15YBot);
+  ctx.lineTo(rightTryX, mark15YBot);
+  ctx.stroke();
+  ctx.restore();
+
+  // Goal posts on try lines
+  const postHalfSpan = 26;
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  // Left goal posts
+  ctx.moveTo(leftTryX, centerY - postHalfSpan);
+  ctx.lineTo(leftTryX - 6, centerY - postHalfSpan);
+  ctx.moveTo(leftTryX, centerY + postHalfSpan);
+  ctx.lineTo(leftTryX - 6, centerY + postHalfSpan);
+  ctx.moveTo(leftTryX - 3, centerY - postHalfSpan);
+  ctx.lineTo(leftTryX - 3, centerY + postHalfSpan);
+  // Right goal posts
+  ctx.moveTo(rightTryX, centerY - postHalfSpan);
+  ctx.lineTo(rightTryX + 6, centerY - postHalfSpan);
+  ctx.moveTo(rightTryX, centerY + postHalfSpan);
+  ctx.lineTo(rightTryX + 6, centerY + postHalfSpan);
+  ctx.moveTo(rightTryX + 3, centerY - postHalfSpan);
+  ctx.lineTo(rightTryX + 3, centerY + postHalfSpan);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawOverlayText(title, subtitle) {
   ctx.save();
   ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
@@ -44,6 +163,7 @@ function update(deltaTime) {
 
 function render() {
   clearCanvas();
+  drawField();
 
   if (!gameState.isRunning) {
     drawOverlayText("Rugby Route", "Press Start Game to kick off");
