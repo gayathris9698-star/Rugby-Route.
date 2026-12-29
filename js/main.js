@@ -5,11 +5,19 @@ const scoreEl = document.getElementById("score");
 const levelEl = document.getElementById("level");
 const startBtn = document.getElementById("start-btn");
 const resetBtn = document.getElementById("reset-btn");
+const routeBtns = document.querySelectorAll(".route-btn");
+
+const ROUTES = {
+  top: { label: "Top Wing", targetY: 110, color: "#38bdf8" },
+  center: { label: "Center", targetY: canvas.height / 2, color: "#34d399" },
+  bottom: { label: "Bottom Wing", targetY: canvas.height - 110, color: "#fbbf24" },
+};
 
 const gameState = {
   isRunning: false,
   score: 0,
   level: 1,
+  selectedRoute: "center",
   lastTime: 0,
   animationId: null,
 };
@@ -188,6 +196,9 @@ window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
     e.preventDefault();
   }
+  if (e.key === "1") selectRoute("top");
+  if (e.key === "2") selectRoute("center");
+  if (e.key === "3") selectRoute("bottom");
   keys[e.key.toLowerCase()] = true;
 });
 
@@ -220,6 +231,46 @@ function update(deltaTime) {
 
   player.x = Math.max(minX, Math.min(maxX, player.x));
   player.y = Math.max(minY, Math.min(maxY, player.y));
+}
+
+function selectRoute(routeKey) {
+  if (!ROUTES[routeKey]) return;
+  gameState.selectedRoute = routeKey;
+  routeBtns.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.route === routeKey);
+  });
+  if (!gameState.isRunning) {
+    render();
+  }
+}
+
+function drawRoutePreview() {
+  const route = ROUTES[gameState.selectedRoute];
+  if (!route) return;
+
+  const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
+  const bendX = Math.min(player.x + 120, tryLineX - 40);
+
+  ctx.save();
+  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = route.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(player.x, player.y);
+  ctx.lineTo(bendX, route.targetY);
+  ctx.lineTo(tryLineX, route.targetY);
+  ctx.stroke();
+
+  // Arrowhead at try line
+  ctx.setLineDash([]);
+  ctx.fillStyle = route.color;
+  ctx.beginPath();
+  ctx.moveTo(tryLineX + 6, route.targetY);
+  ctx.lineTo(tryLineX - 8, route.targetY - 7);
+  ctx.lineTo(tryLineX - 8, route.targetY + 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawPlayer() {
@@ -284,6 +335,7 @@ function drawDefenders() {
 function render() {
   clearCanvas();
   drawField();
+  drawRoutePreview();
   drawDefenders();
   drawPlayer();
 
@@ -332,8 +384,12 @@ function resetGame() {
 function init() {
   startBtn.addEventListener("click", startGame);
   resetBtn.addEventListener("click", resetGame);
+  routeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => selectRoute(btn.dataset.route));
+  });
   resetPlayer();
   createDefenders();
+  selectRoute("center");
   render();
 }
 

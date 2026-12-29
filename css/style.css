@@ -137,6 +137,24 @@ body {
   transform: translateY(1px);
 }
 
+.route-selector {
+  display: flex;
+  gap: 8px;
+}
+
+#game-controls .route-btn {
+  background-color: #374151;
+}
+
+#game-controls .route-btn:hover {
+  background-color: #4b5563;
+}
+
+#game-controls .route-btn.active {
+  background-color: #10b981;
+  color: #06281e;
+}
+
 @media (max-width: 600px) {
   #game-hud {
     padding: 8px 12px;
