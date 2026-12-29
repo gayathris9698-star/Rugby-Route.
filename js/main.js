@@ -297,14 +297,24 @@ function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
 
 function validateSelectedRoute() {
   const route = ROUTES[gameState.selectedRoute];
-  if (!route) return { isValid: false, blockedBy: 0 };
+  if (!route) {
+    return { isValid: false, isSafe: false, isAccurate: false, blockedBy: 0, reason: "Invalid Route" };
+  }
+
+  // Accuracy check: in Level 2, route must match one of the dual targets
+  const goals = getGoalAreas();
+  const isAccurate = goals.some(
+    (g) => !g.requiredRoute || g.requiredRoute === gameState.selectedRoute
+  );
 
   const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
   const bendX = Math.min(player.x + 120, tryLineX - 40);
 
   let blockedBy = 0;
   for (const defender of defenders) {
-    const clearance = player.radius + defender.radius;
+    // Extra safety margin for moving defenders
+    const safetyMargin = defender.vy ? 10 : 2;
+    const clearance = player.radius + defender.radius + safetyMargin;
     const d1 = pointToSegmentDistance(defender.x, defender.y, player.x, player.y, bendX, route.targetY);
     const d2 = pointToSegmentDistance(defender.x, defender.y, bendX, route.targetY, tryLineX, route.targetY);
     if (d1 < clearance || d2 < clearance) {
@@ -312,7 +322,16 @@ function validateSelectedRoute() {
     }
   }
 
-  return { isValid: blockedBy === 0, blockedBy };
+  const isSafe = blockedBy === 0;
+  const isValid = isSafe && isAccurate;
+  let reason = "Route: Safe & Accurate";
+  if (!isAccurate) {
+    reason = "Route: Pick Top or Bottom";
+  } else if (!isSafe) {
+    reason = `Route: Blocked (${blockedBy})`;
+  }
+
+  return { isValid, isSafe, isAccurate, blockedBy, reason };
 }
 
 function checkDefenderCollisions() {
@@ -449,17 +468,13 @@ function drawRoutePreview() {
   ctx.fill();
 
   // Route validation status badge
-  ctx.fillStyle = "rgba(17, 24, 39, 0.8)";
-  ctx.fillRect(32, 28, 175, 28);
+  ctx.fillStyle = "rgba(17, 24, 39, 0.85)";
+  ctx.fillRect(32, 28, 210, 28);
   ctx.fillStyle = validation.isValid ? "#34d399" : "#f87171";
   ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(
-    validation.isValid ? "Route: Clear to Try Line" : `Route: Blocked (${validation.blockedBy})`,
-    42,
-    42
-  );
+  ctx.fillText(validation.reason, 42, 42);
 
   // Step 1 checkpoint marker
   const step1X = 430;
