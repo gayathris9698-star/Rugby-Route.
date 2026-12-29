@@ -63,6 +63,28 @@ function resetPlayer() {
 let defenders = [];
 
 function createDefenders(level = 1) {
+  if (level === 4) {
+    defenders = [
+      // Narrow entry gate
+      { x: 240, y: 150, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 240, y: 390, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 240, y: 270, radius: 16, color: "#dc2626", vx: 0, vy: 155 },
+      // Midfield narrow corridor blockers
+      { x: 410, y: 95, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 410, y: 215, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 410, y: 325, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 410, y: 445, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      // Timing-based sweeping gatekeepers
+      { x: 560, y: 160, radius: 16, color: "#dc2626", vx: 70, vy: 165 },
+      { x: 560, y: 380, radius: 16, color: "#dc2626", vx: -70, vy: -165 },
+      // Final try-line wall with narrow gaps
+      { x: 730, y: 120, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 730, y: 270, radius: 16, color: "#dc2626", vx: 0, vy: 175 },
+      { x: 730, y: 420, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+    ];
+    return;
+  }
+
   if (level === 3) {
     defenders = [
       { x: 250, y: 120, radius: 16, color: "#dc2626", vx: 0, vy: 120 },
@@ -639,8 +661,8 @@ function drawVictoryScreen() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const headline =
-    gameState.level === 3
-      ? "CHAMPION! ALL 3 LEVELS COMPLETE"
+    gameState.level === 4
+      ? "CHAMPION! ALL 4 LEVELS COMPLETE"
       : `TRY SCORED! LEVEL ${gameState.level} COMPLETE`;
   ctx.fillText(headline, cx, cy - 42);
 
@@ -655,7 +677,7 @@ function drawVictoryScreen() {
   ctx.fillStyle = "#a7f3d0";
   ctx.font = "16px system-ui, sans-serif";
   const actionHint =
-    gameState.level < 3
+    gameState.level < 4
       ? `Press Start Game to advance to Level ${gameState.level + 1}`
       : "Press Reset to play again";
   ctx.fillText(actionHint, cx, cy + 52);
@@ -738,7 +760,7 @@ function loadLevel(levelNum) {
   gameState.isTimeUp = false;
   gameState.step1Cleared = false;
   gameState.level = levelNum;
-  gameState.timeLeft = LEVEL_TIME_SECONDS;
+  gameState.timeLeft = levelNum === 4 ? 25 : LEVEL_TIME_SECONDS;
   timerEl.textContent = gameState.timeLeft;
   levelEl.textContent = gameState.level;
   setStatus("Ready", "ready");
@@ -748,7 +770,7 @@ function loadLevel(levelNum) {
 
 function startGame() {
   if (gameState.isRunning) return;
-  if (gameState.isWon && gameState.level < 3) {
+  if (gameState.isWon && gameState.level < 4) {
     loadLevel(gameState.level + 1);
   } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     resetGame();
