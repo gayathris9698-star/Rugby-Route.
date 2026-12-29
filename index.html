@@ -7,9 +7,29 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div id="game-container">
-    <canvas id="gameCanvas" width="960" height="540"></canvas>
-  </div>
+  <main id="game-container">
+    <header id="game-hud">
+      <div class="hud-item">
+        <span class="hud-label">Score</span>
+        <span id="score" class="hud-value">0</span>
+      </div>
+      <h1 class="game-title">Rugby Route</h1>
+      <div class="hud-item">
+        <span class="hud-label">Level</span>
+        <span id="level" class="hud-value">1</span>
+      </div>
+    </header>
+
+    <section id="canvas-wrapper">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+    </section>
+
+    <footer id="game-controls">
+      <button id="start-btn" type="button">Start Game</button>
+      <button id="reset-btn" type="button">Reset</button>
+    </footer>
+  </main>
+
   <script src="js/main.js"></script>
 </body>
 </html>
