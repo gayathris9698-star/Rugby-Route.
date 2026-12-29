@@ -64,6 +64,22 @@ body {
   color: #34d399;
 }
 
+.status-ready {
+  color: #93c5fd;
+}
+
+.status-playing {
+  color: #34d399;
+}
+
+.status-danger {
+  color: #f87171;
+}
+
+.status-win {
+  color: #facc15;
+}
+
 #canvas-wrapper {
   position: relative;
   width: 100%;

@@ -4,6 +4,7 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const timerEl = document.getElementById("timer");
 const levelEl = document.getElementById("level");
+const statusEl = document.getElementById("status");
 const startBtn = document.getElementById("start-btn");
 const resetBtn = document.getElementById("reset-btn");
 const routeBtns = document.querySelectorAll(".route-btn");
@@ -31,6 +32,11 @@ const gameState = {
   lastTime: 0,
   animationId: null,
 };
+
+function setStatus(text, variant = "ready") {
+  statusEl.textContent = text;
+  statusEl.className = `hud-value status-${variant}`;
+}
 
 function addScore(points) {
   gameState.score += points;
@@ -298,6 +304,7 @@ function update(deltaTime) {
   if (gameState.timeLeft <= 0) {
     gameState.isRunning = false;
     gameState.isTimeUp = true;
+    setStatus("Time's Up", "danger");
     return;
   }
 
@@ -329,6 +336,7 @@ function update(deltaTime) {
   if (checkDefenderCollisions()) {
     gameState.isRunning = false;
     gameState.isGameOver = true;
+    setStatus("Tackled", "danger");
     return;
   }
 
@@ -343,12 +351,14 @@ function update(deltaTime) {
     if (distToStep1 < player.radius + 20) {
       gameState.step1Cleared = true;
       addScore(50);
+      setStatus("Step 1 Cleared", "playing");
     }
   } else if (checkGoalReached()) {
     const routeBonus = validateSelectedRoute().isValid ? 50 : 0;
     addScore(100 + routeBonus);
     gameState.isRunning = false;
     gameState.isWon = true;
+    setStatus("Try Scored!", "win");
   }
 }
 
@@ -555,6 +565,7 @@ function startGame() {
   gameState.isGameOver = false;
   gameState.isWon = false;
   gameState.isTimeUp = false;
+  setStatus("Playing", "playing");
   gameState.lastTime = performance.now();
   gameState.animationId = requestAnimationFrame(gameLoop);
 }
@@ -575,6 +586,7 @@ function resetGame() {
   scoreEl.textContent = gameState.score;
   timerEl.textContent = gameState.timeLeft;
   levelEl.textContent = gameState.level;
+  setStatus("Ready", "ready");
   resetPlayer();
   createDefenders();
   render();
