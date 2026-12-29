@@ -239,6 +239,7 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "1") selectRoute("top");
   if (e.key === "2") selectRoute("center");
   if (e.key === "3") selectRoute("bottom");
+  if (e.key.toLowerCase() === "r") resetGame();
   keys[e.key.toLowerCase()] = true;
 });
 
