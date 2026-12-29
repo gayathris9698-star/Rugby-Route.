@@ -62,7 +62,22 @@ function resetPlayer() {
 
 let defenders = [];
 
-function createDefenders() {
+function createDefenders(level = 1) {
+  if (level === 2) {
+    defenders = [
+      { x: 280, y: 140, radius: 16, color: "#dc2626" },
+      { x: 280, y: 270, radius: 16, color: "#dc2626" },
+      { x: 280, y: 400, radius: 16, color: "#dc2626" },
+      { x: 450, y: 195, radius: 16, color: "#dc2626" },
+      { x: 450, y: 345, radius: 16, color: "#dc2626" },
+      { x: 610, y: 110, radius: 16, color: "#dc2626" },
+      { x: 610, y: 270, radius: 16, color: "#dc2626" },
+      { x: 610, y: 430, radius: 16, color: "#dc2626" },
+      { x: 750, y: 270, radius: 16, color: "#dc2626" },
+    ];
+    return;
+  }
+
   defenders = [
     { x: 310, y: 185, radius: 16, color: "#dc2626" },
     { x: 310, y: 355, radius: 16, color: "#dc2626" },
@@ -231,26 +246,32 @@ window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
-function getGoalArea() {
+function getGoalAreas() {
   const padX = 24;
   const padY = 20;
   const fieldW = canvas.width - padX * 2;
   const fieldH = canvas.height - padY * 2;
   const inGoalW = fieldW * 0.08;
-  return {
-    x: canvas.width - padX - inGoalW,
-    y: padY,
-    width: inGoalW,
-    height: fieldH,
-  };
+  const goalX = canvas.width - padX - inGoalW;
+
+  if (gameState.level === 2) {
+    const zoneH = 165;
+    return [
+      { x: goalX, y: padY, width: inGoalW, height: zoneH, label: "TARGET A" },
+      { x: goalX, y: padY + fieldH - zoneH, width: inGoalW, height: zoneH, label: "TARGET B" },
+    ];
+  }
+
+  return [{ x: goalX, y: padY, width: inGoalW, height: fieldH, label: "TRY ZONE" }];
 }
 
 function checkGoalReached() {
-  const goal = getGoalArea();
-  return (
-    player.x + player.radius >= goal.x &&
-    player.y >= goal.y &&
-    player.y <= goal.y + goal.height
+  const goals = getGoalAreas();
+  return goals.some(
+    (goal) =>
+      player.x + player.radius >= goal.x &&
+      player.y >= goal.y &&
+      player.y <= goal.y + goal.height
   );
 }
 
@@ -492,25 +513,27 @@ function drawDefenders() {
 }
 
 function drawGoalArea() {
-  const goal = getGoalArea();
-  ctx.save();
-  ctx.fillStyle = gameState.step1Cleared
-    ? "rgba(52, 211, 153, 0.22)"
-    : "rgba(250, 204, 21, 0.14)";
-  ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+  const goals = getGoalAreas();
+  for (const goal of goals) {
+    ctx.save();
+    ctx.fillStyle = gameState.step1Cleared
+      ? "rgba(52, 211, 153, 0.22)"
+      : "rgba(250, 204, 21, 0.14)";
+    ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
 
-  ctx.strokeStyle = gameState.step1Cleared ? "#34d399" : "#facc15";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(goal.x, goal.y, goal.width, goal.height);
+    ctx.strokeStyle = gameState.step1Cleared ? "#34d399" : "#facc15";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(goal.x, goal.y, goal.width, goal.height);
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 12px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.translate(goal.x + goal.width / 2, goal.y + goal.height / 2);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText("TRY ZONE", 0, 0);
-  ctx.restore();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.translate(goal.x + goal.width / 2, goal.y + goal.height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(goal.label, 0, 0);
+    ctx.restore();
+  }
 }
 
 function render() {
@@ -522,9 +545,13 @@ function render() {
   drawPlayer();
 
   if (gameState.isWon) {
+    const nextHint =
+      gameState.level === 1
+        ? "Press Start Game for Level 2"
+        : "Press Reset to play again";
     drawOverlayText(
-      "Try Scored! Level 1 Complete",
-      `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to play again`
+      `Try Scored! Level ${gameState.level} Complete`,
+      `Score: ${gameState.score} | Best: ${gameState.bestScore} — ${nextHint}`
     );
   } else if (gameState.isTimeUp) {
     drawOverlayText(
@@ -556,9 +583,26 @@ function gameLoop(timestamp) {
   }
 }
 
+function loadLevel(levelNum) {
+  gameState.isRunning = false;
+  gameState.isGameOver = false;
+  gameState.isWon = false;
+  gameState.isTimeUp = false;
+  gameState.step1Cleared = false;
+  gameState.level = levelNum;
+  gameState.timeLeft = LEVEL_TIME_SECONDS;
+  timerEl.textContent = gameState.timeLeft;
+  levelEl.textContent = gameState.level;
+  setStatus("Ready", "ready");
+  resetPlayer();
+  createDefenders(levelNum);
+}
+
 function startGame() {
   if (gameState.isRunning) return;
-  if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
+  if (gameState.isWon && gameState.level === 1) {
+    loadLevel(2);
+  } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     resetGame();
   }
   gameState.isRunning = true;
@@ -571,24 +615,13 @@ function startGame() {
 }
 
 function resetGame() {
-  gameState.isRunning = false;
-  gameState.isGameOver = false;
-  gameState.isWon = false;
-  gameState.isTimeUp = false;
-  gameState.step1Cleared = false;
   if (gameState.animationId !== null) {
     cancelAnimationFrame(gameState.animationId);
     gameState.animationId = null;
   }
   gameState.score = 0;
-  gameState.timeLeft = LEVEL_TIME_SECONDS;
-  gameState.level = 1;
   scoreEl.textContent = gameState.score;
-  timerEl.textContent = gameState.timeLeft;
-  levelEl.textContent = gameState.level;
-  setStatus("Ready", "ready");
-  resetPlayer();
-  createDefenders();
+  loadLevel(1);
   render();
 }
 
@@ -598,8 +631,7 @@ function init() {
   routeBtns.forEach((btn) => {
     btn.addEventListener("click", () => selectRoute(btn.dataset.route));
   });
-  resetPlayer();
-  createDefenders();
+  loadLevel(1);
   selectRoute("center");
   render();
 }
