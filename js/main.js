@@ -2,6 +2,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const scoreEl = document.getElementById("score");
+const timerEl = document.getElementById("timer");
 const levelEl = document.getElementById("level");
 const startBtn = document.getElementById("start-btn");
 const resetBtn = document.getElementById("reset-btn");
@@ -14,13 +15,16 @@ const ROUTES = {
 };
 
 const BEST_SCORE_KEY = "rugbyRouteBestScore";
+const LEVEL_TIME_SECONDS = 30;
 
 const gameState = {
   isRunning: false,
   isGameOver: false,
   isWon: false,
+  isTimeUp: false,
   score: 0,
   bestScore: Number(localStorage.getItem(BEST_SCORE_KEY)) || 0,
+  timeLeft: LEVEL_TIME_SECONDS,
   level: 1,
   selectedRoute: "center",
   step1Cleared: false,
@@ -288,6 +292,15 @@ function checkDefenderCollisions() {
 }
 
 function update(deltaTime) {
+  gameState.timeLeft = Math.max(0, gameState.timeLeft - deltaTime);
+  timerEl.textContent = Math.ceil(gameState.timeLeft);
+
+  if (gameState.timeLeft <= 0) {
+    gameState.isRunning = false;
+    gameState.isTimeUp = true;
+    return;
+  }
+
   let dx = 0;
   let dy = 0;
 
@@ -503,6 +516,11 @@ function render() {
       "Try Scored! Level 1 Complete",
       `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to play again`
     );
+  } else if (gameState.isTimeUp) {
+    drawOverlayText(
+      "Time's Up!",
+      `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to try again`
+    );
   } else if (gameState.isGameOver) {
     drawOverlayText(
       "Tackled!",
@@ -530,12 +548,13 @@ function gameLoop(timestamp) {
 
 function startGame() {
   if (gameState.isRunning) return;
-  if (gameState.isGameOver || gameState.isWon) {
+  if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     resetGame();
   }
   gameState.isRunning = true;
   gameState.isGameOver = false;
   gameState.isWon = false;
+  gameState.isTimeUp = false;
   gameState.lastTime = performance.now();
   gameState.animationId = requestAnimationFrame(gameLoop);
 }
@@ -544,14 +563,17 @@ function resetGame() {
   gameState.isRunning = false;
   gameState.isGameOver = false;
   gameState.isWon = false;
+  gameState.isTimeUp = false;
   gameState.step1Cleared = false;
   if (gameState.animationId !== null) {
     cancelAnimationFrame(gameState.animationId);
     gameState.animationId = null;
   }
   gameState.score = 0;
+  gameState.timeLeft = LEVEL_TIME_SECONDS;
   gameState.level = 1;
   scoreEl.textContent = gameState.score;
+  timerEl.textContent = gameState.timeLeft;
   levelEl.textContent = gameState.level;
   resetPlayer();
   createDefenders();
