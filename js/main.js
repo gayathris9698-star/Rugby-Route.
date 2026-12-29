@@ -478,10 +478,34 @@ function update(deltaTime) {
   if (keys["arrowleft"] || keys["a"]) dx -= 1;
   if (keys["arrowright"] || keys["d"]) dx += 1;
 
-  if (dx !== 0 && dy !== 0) {
-    const inv = 1 / Math.SQRT2;
-    dx *= inv;
-    dy *= inv;
+  if (dx !== 0 || dy !== 0) {
+    if (dx !== 0 && dy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      dx *= inv;
+      dy *= inv;
+    }
+  } else {
+    // Auto-run along the selected route when no manual movement key is held
+    const route = ROUTES[gameState.selectedRoute];
+    if (route) {
+      const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
+      const targetX = tryLineX + player.radius;
+      const targetY = route.targetY;
+      const dyToLane = targetY - player.y;
+
+      if (Math.abs(dyToLane) > 4) {
+        const dist = Math.hypot(120, dyToLane);
+        dx = 120 / dist;
+        dy = dyToLane / dist;
+      } else {
+        player.y = targetY;
+        const dxToGoal = targetX - player.x;
+        if (dxToGoal > 0) {
+          dx = 1;
+          dy = 0;
+        }
+      }
+    }
   }
 
   player.x += dx * player.speed * deltaTime;
