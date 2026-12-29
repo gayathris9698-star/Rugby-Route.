@@ -153,6 +153,13 @@ body {
   transform: translateY(1px);
 }
 
+#game-controls button:disabled {
+  background-color: #475569;
+  color: #cbd5e1;
+  cursor: default;
+  transform: none;
+}
+
 .route-selector {
   display: flex;
   gap: 8px;

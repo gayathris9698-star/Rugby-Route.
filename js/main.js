@@ -18,13 +18,29 @@ const ROUTES = {
 const BEST_SCORE_KEY = "rugbyRouteBestScore";
 const LEVEL_TIME_SECONDS = 30;
 
+function readBestScore() {
+  try {
+    return Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBestScore(score) {
+  try {
+    localStorage.setItem(BEST_SCORE_KEY, String(score));
+  } catch {
+    // Ignore storage errors (e.g., restricted file:// contexts)
+  }
+}
+
 const gameState = {
   isRunning: false,
   isGameOver: false,
   isWon: false,
   isTimeUp: false,
   score: 0,
-  bestScore: Number(localStorage.getItem(BEST_SCORE_KEY)) || 0,
+  bestScore: readBestScore(),
   timeLeft: LEVEL_TIME_SECONDS,
   level: 1,
   selectedRoute: "center",
@@ -32,6 +48,22 @@ const gameState = {
   lastTime: 0,
   animationId: null,
 };
+
+function updateStartButton() {
+  if (gameState.isRunning) {
+    startBtn.textContent = "Playing...";
+    startBtn.disabled = true;
+  } else if (gameState.isWon && gameState.level < 5) {
+    startBtn.textContent = `Next Level (${gameState.level + 1})`;
+    startBtn.disabled = false;
+  } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
+    startBtn.textContent = "Play Again";
+    startBtn.disabled = false;
+  } else {
+    startBtn.textContent = "Start Game";
+    startBtn.disabled = false;
+  }
+}
 
 function setStatus(text, variant = "ready") {
   statusEl.textContent = text;
@@ -43,7 +75,7 @@ function addScore(points) {
   scoreEl.textContent = gameState.score;
   if (gameState.score > gameState.bestScore) {
     gameState.bestScore = gameState.score;
-    localStorage.setItem(BEST_SCORE_KEY, String(gameState.bestScore));
+    saveBestScore(gameState.bestScore);
   }
 }
 
@@ -467,6 +499,7 @@ function update(deltaTime) {
     gameState.isRunning = false;
     gameState.isTimeUp = true;
     setStatus("Time's Up", "danger");
+    updateStartButton();
     return;
   }
 
@@ -521,6 +554,7 @@ function update(deltaTime) {
     gameState.isRunning = false;
     gameState.isGameOver = true;
     setStatus("Tackled", "danger");
+    updateStartButton();
     return;
   }
 
@@ -543,6 +577,7 @@ function update(deltaTime) {
     gameState.isRunning = false;
     gameState.isWon = true;
     setStatus("Try Scored!", "win");
+    updateStartButton();
   }
 }
 
@@ -791,7 +826,10 @@ function render() {
   } else if (gameState.isGameOver) {
     drawGameOverScreen("TACKLED! GAME OVER");
   } else if (!gameState.isRunning) {
-    drawOverlayText("Rugby Route", "Press Start Game to kick off");
+    drawOverlayText(
+      "Rugby Route",
+      "Press Start Game • Move with Arrows/WASD or hold Enter/Tab"
+    );
   }
 }
 
@@ -824,10 +862,14 @@ function loadLevel(levelNum) {
   setStatus("Ready", "ready");
   resetPlayer();
   createDefenders(levelNum);
+  updateStartButton();
 }
 
 function startGame() {
   if (gameState.isRunning) return;
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
   if (gameState.isWon && gameState.level < 5) {
     loadLevel(gameState.level + 1);
   } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
@@ -838,11 +880,16 @@ function startGame() {
   gameState.isWon = false;
   gameState.isTimeUp = false;
   setStatus("Playing", "playing");
+  updateStartButton();
   gameState.lastTime = performance.now();
+  render();
   gameState.animationId = requestAnimationFrame(gameLoop);
 }
 
 function resetGame() {
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
   if (gameState.animationId !== null) {
     cancelAnimationFrame(gameState.animationId);
     gameState.animationId = null;
@@ -853,6 +900,7 @@ function resetGame() {
   gameState.score = 0;
   scoreEl.textContent = gameState.score;
   loadLevel(1);
+  selectRoute("center");
   render();
 }
 
@@ -860,11 +908,18 @@ function init() {
   startBtn.addEventListener("click", startGame);
   resetBtn.addEventListener("click", resetGame);
   routeBtns.forEach((btn) => {
-    btn.addEventListener("click", () => selectRoute(btn.dataset.route));
+    btn.addEventListener("click", () => {
+      selectRoute(btn.dataset.route);
+      btn.blur();
+    });
   });
   loadLevel(1);
   selectRoute("center");
   render();
 }
 
-window.addEventListener("DOMContentLoaded", init);
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
