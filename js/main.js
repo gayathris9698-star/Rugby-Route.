@@ -15,6 +15,7 @@ const ROUTES = {
 
 const gameState = {
   isRunning: false,
+  isGameOver: false,
   score: 0,
   level: 1,
   selectedRoute: "center",
@@ -206,6 +207,16 @@ window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
+function checkDefenderCollisions() {
+  for (const defender of defenders) {
+    const dist = Math.hypot(player.x - defender.x, player.y - defender.y);
+    if (dist < player.radius + defender.radius) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function update(deltaTime) {
   let dx = 0;
   let dy = 0;
@@ -231,6 +242,11 @@ function update(deltaTime) {
 
   player.x = Math.max(minX, Math.min(maxX, player.x));
   player.y = Math.max(minY, Math.min(maxY, player.y));
+
+  if (checkDefenderCollisions()) {
+    gameState.isRunning = false;
+    gameState.isGameOver = true;
+  }
 }
 
 function selectRoute(routeKey) {
@@ -339,7 +355,9 @@ function render() {
   drawDefenders();
   drawPlayer();
 
-  if (!gameState.isRunning) {
+  if (gameState.isGameOver) {
+    drawOverlayText("Tackled!", "Press Reset or Start Game to try again");
+  } else if (!gameState.isRunning) {
     drawOverlayText("Rugby Route", "Press Start Game to kick off");
   }
 }
@@ -361,13 +379,18 @@ function gameLoop(timestamp) {
 
 function startGame() {
   if (gameState.isRunning) return;
+  if (gameState.isGameOver) {
+    resetGame();
+  }
   gameState.isRunning = true;
+  gameState.isGameOver = false;
   gameState.lastTime = performance.now();
   gameState.animationId = requestAnimationFrame(gameLoop);
 }
 
 function resetGame() {
   gameState.isRunning = false;
+  gameState.isGameOver = false;
   if (gameState.animationId !== null) {
     cancelAnimationFrame(gameState.animationId);
     gameState.animationId = null;
