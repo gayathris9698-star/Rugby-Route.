@@ -65,18 +65,18 @@ let defenders = [];
 function createDefenders(level = 1) {
   if (level === 3) {
     defenders = [
-      { x: 250, y: 120, radius: 16, color: "#dc2626", vy: 120 },
-      { x: 250, y: 270, radius: 16, color: "#dc2626", vy: 0 },
-      { x: 250, y: 420, radius: 16, color: "#dc2626", vy: -120 },
-      { x: 380, y: 185, radius: 16, color: "#dc2626", vy: -135 },
-      { x: 380, y: 355, radius: 16, color: "#dc2626", vy: 135 },
-      { x: 510, y: 110, radius: 16, color: "#dc2626", vy: 0 },
-      { x: 510, y: 270, radius: 16, color: "#dc2626", vy: 150 },
-      { x: 510, y: 430, radius: 16, color: "#dc2626", vy: 0 },
-      { x: 640, y: 190, radius: 16, color: "#dc2626", vy: 140 },
-      { x: 640, y: 350, radius: 16, color: "#dc2626", vy: -140 },
-      { x: 760, y: 150, radius: 16, color: "#dc2626", vy: 0 },
-      { x: 760, y: 390, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 250, y: 120, radius: 16, color: "#dc2626", vx: 0, vy: 120 },
+      { x: 250, y: 270, radius: 16, color: "#dc2626", vx: 65, vy: 0 },
+      { x: 250, y: 420, radius: 16, color: "#dc2626", vx: 0, vy: -120 },
+      { x: 380, y: 185, radius: 16, color: "#dc2626", vx: -75, vy: -135 },
+      { x: 380, y: 355, radius: 16, color: "#dc2626", vx: 75, vy: 135 },
+      { x: 510, y: 110, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 510, y: 270, radius: 16, color: "#dc2626", vx: 0, vy: 150 },
+      { x: 510, y: 430, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 640, y: 190, radius: 16, color: "#dc2626", vx: -85, vy: 140 },
+      { x: 640, y: 350, radius: 16, color: "#dc2626", vx: 85, vy: -140 },
+      { x: 760, y: 150, radius: 16, color: "#dc2626", vx: 0, vy: 90 },
+      { x: 760, y: 390, radius: 16, color: "#dc2626", vx: 0, vy: -90 },
     ];
     return;
   }
@@ -369,17 +369,32 @@ function checkDefenderCollisions() {
 }
 
 function updateDefenders(deltaTime) {
+  const minX = 200;
+  const maxX = canvas.width - 120;
+
   for (const defender of defenders) {
-    if (!defender.vy) continue;
-    defender.y += defender.vy * deltaTime;
-    const minY = 20 + defender.radius;
-    const maxY = canvas.height - 20 - defender.radius;
-    if (defender.y <= minY) {
-      defender.y = minY;
-      defender.vy = Math.abs(defender.vy);
-    } else if (defender.y >= maxY) {
-      defender.y = maxY;
-      defender.vy = -Math.abs(defender.vy);
+    if (defender.vx) {
+      defender.x += defender.vx * deltaTime;
+      if (defender.x <= minX) {
+        defender.x = minX;
+        defender.vx = Math.abs(defender.vx);
+      } else if (defender.x >= maxX) {
+        defender.x = maxX;
+        defender.vx = -Math.abs(defender.vx);
+      }
+    }
+
+    if (defender.vy) {
+      defender.y += defender.vy * deltaTime;
+      const minY = 20 + defender.radius;
+      const maxY = canvas.height - 20 - defender.radius;
+      if (defender.y <= minY) {
+        defender.y = minY;
+        defender.vy = Math.abs(defender.vy);
+      } else if (defender.y >= maxY) {
+        defender.y = maxY;
+        defender.vy = -Math.abs(defender.vy);
+      }
     }
   }
 }
@@ -566,7 +581,7 @@ function drawDefenders() {
 
     // Defender jersey body
     ctx.fillStyle = defender.color;
-    ctx.strokeStyle = defender.vy ? "#facc15" : "#ffffff";
+    ctx.strokeStyle = defender.vx || defender.vy ? "#facc15" : "#ffffff";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(defender.x, defender.y, defender.radius, 0, Math.PI * 2);
