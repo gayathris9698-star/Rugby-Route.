@@ -16,9 +16,11 @@ const ROUTES = {
 const gameState = {
   isRunning: false,
   isGameOver: false,
+  isWon: false,
   score: 0,
   level: 1,
   selectedRoute: "center",
+  step1Cleared: false,
   lastTime: 0,
   animationId: null,
 };
@@ -40,12 +42,12 @@ let defenders = [];
 
 function createDefenders() {
   defenders = [
-    { x: 300, y: 150, radius: 16, color: "#dc2626" },
-    { x: 380, y: 360, radius: 16, color: "#dc2626" },
-    { x: 500, y: 240, radius: 16, color: "#dc2626" },
-    { x: 630, y: 130, radius: 16, color: "#dc2626" },
-    { x: 680, y: 390, radius: 16, color: "#dc2626" },
-    { x: 770, y: 270, radius: 16, color: "#dc2626" },
+    { x: 310, y: 185, radius: 16, color: "#dc2626" },
+    { x: 310, y: 355, radius: 16, color: "#dc2626" },
+    { x: 520, y: 120, radius: 16, color: "#dc2626" },
+    { x: 520, y: 270, radius: 16, color: "#dc2626" },
+    { x: 690, y: 210, radius: 16, color: "#dc2626" },
+    { x: 690, y: 390, radius: 16, color: "#dc2626" },
   ];
 }
 
@@ -246,6 +248,27 @@ function update(deltaTime) {
   if (checkDefenderCollisions()) {
     gameState.isRunning = false;
     gameState.isGameOver = true;
+    return;
+  }
+
+  // Two-step route progression
+  const route = ROUTES[gameState.selectedRoute];
+  const step1X = 430;
+  const step1Y = route ? route.targetY : canvas.height / 2;
+  const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
+
+  if (!gameState.step1Cleared) {
+    const distToStep1 = Math.hypot(player.x - step1X, player.y - step1Y);
+    if (distToStep1 < player.radius + 20) {
+      gameState.step1Cleared = true;
+      gameState.score += 50;
+      scoreEl.textContent = gameState.score;
+    }
+  } else if (player.x + player.radius >= tryLineX) {
+    gameState.score += 100;
+    scoreEl.textContent = gameState.score;
+    gameState.isRunning = false;
+    gameState.isWon = true;
   }
 }
 
@@ -286,6 +309,21 @@ function drawRoutePreview() {
   ctx.lineTo(tryLineX - 8, route.targetY + 7);
   ctx.closePath();
   ctx.fill();
+
+  // Step 1 checkpoint marker
+  const step1X = 430;
+  const step1Y = route.targetY;
+  ctx.strokeStyle = gameState.step1Cleared ? "#34d399" : "#facc15";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(step1X, step1Y, 20, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = gameState.step1Cleared ? "#34d399" : "#facc15";
+  ctx.font = "bold 12px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(gameState.step1Cleared ? "STEP 1 OK" : "STEP 1", step1X, step1Y - 26);
+
   ctx.restore();
 }
 
@@ -355,7 +393,9 @@ function render() {
   drawDefenders();
   drawPlayer();
 
-  if (gameState.isGameOver) {
+  if (gameState.isWon) {
+    drawOverlayText("Try Scored! Level 1 Complete", "Press Reset or Start Game to play again");
+  } else if (gameState.isGameOver) {
     drawOverlayText("Tackled!", "Press Reset or Start Game to try again");
   } else if (!gameState.isRunning) {
     drawOverlayText("Rugby Route", "Press Start Game to kick off");
@@ -379,11 +419,12 @@ function gameLoop(timestamp) {
 
 function startGame() {
   if (gameState.isRunning) return;
-  if (gameState.isGameOver) {
+  if (gameState.isGameOver || gameState.isWon) {
     resetGame();
   }
   gameState.isRunning = true;
   gameState.isGameOver = false;
+  gameState.isWon = false;
   gameState.lastTime = performance.now();
   gameState.animationId = requestAnimationFrame(gameLoop);
 }
@@ -391,6 +432,8 @@ function startGame() {
 function resetGame() {
   gameState.isRunning = false;
   gameState.isGameOver = false;
+  gameState.isWon = false;
+  gameState.step1Cleared = false;
   if (gameState.animationId !== null) {
     cancelAnimationFrame(gameState.animationId);
     gameState.animationId = null;
