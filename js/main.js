@@ -92,123 +92,122 @@ function clearCanvas() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
+const fieldCache = document.createElement("canvas");
+fieldCache.width = canvas.width;
+fieldCache.height = canvas.height;
+let isFieldCached = false;
+
 function drawField() {
-  const padX = 24;
-  const padY = 20;
-  const fieldW = canvas.width - padX * 2;
-  const fieldH = canvas.height - padY * 2;
-  const left = padX;
-  const right = padX + fieldW;
-  const top = padY;
-  const bottom = padY + fieldH;
-  const centerX = canvas.width / 2;
-  const centerY = canvas.height / 2;
+  if (!isFieldCached) {
+    const fctx = fieldCache.getContext("2d");
+    const padX = 24;
+    const padY = 20;
+    const fieldW = canvas.width - padX * 2;
+    const fieldH = canvas.height - padY * 2;
+    const left = padX;
+    const right = padX + fieldW;
+    const top = padY;
+    const bottom = padY + fieldH;
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
 
-  const inGoalW = fieldW * 0.08;
-  const leftTryX = left + inGoalW;
-  const rightTryX = right - inGoalW;
-  const playW = rightTryX - leftTryX;
+    const inGoalW = fieldW * 0.08;
+    const leftTryX = left + inGoalW;
+    const rightTryX = right - inGoalW;
+    const playW = rightTryX - leftTryX;
 
-  ctx.save();
+    fctx.save();
+    fctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    fctx.fillRect(left, top, inGoalW, fieldH);
+    fctx.fillRect(rightTryX, top, inGoalW, fieldH);
 
-  // Subtle shading for left and right goal areas (in-goal)
-  ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-  ctx.fillRect(left, top, inGoalW, fieldH);
-  ctx.fillRect(rightTryX, top, inGoalW, fieldH);
+    fctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    fctx.lineWidth = 3;
+    fctx.strokeRect(left, top, fieldW, fieldH);
 
-  // Outer field boundaries (touchlines & dead-ball lines)
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(left, top, fieldW, fieldH);
+    fctx.beginPath();
+    fctx.moveTo(leftTryX, top);
+    fctx.lineTo(leftTryX, bottom);
+    fctx.moveTo(rightTryX, top);
+    fctx.lineTo(rightTryX, bottom);
+    fctx.stroke();
 
-  // Try lines (goal lines)
-  ctx.beginPath();
-  ctx.moveTo(leftTryX, top);
-  ctx.lineTo(leftTryX, bottom);
-  ctx.moveTo(rightTryX, top);
-  ctx.lineTo(rightTryX, bottom);
-  ctx.stroke();
+    fctx.lineWidth = 2.5;
+    fctx.beginPath();
+    fctx.moveTo(centerX, top);
+    fctx.lineTo(centerX, bottom);
+    fctx.stroke();
 
-  // Halfway (center) line
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(centerX, top);
-  ctx.lineTo(centerX, bottom);
-  ctx.stroke();
+    fctx.fillStyle = "#ffffff";
+    fctx.beginPath();
+    fctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
+    fctx.fill();
 
-  // Center kick-off mark
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
-  ctx.fill();
+    const line22Offset = playW * 0.22;
+    fctx.lineWidth = 2;
+    fctx.beginPath();
+    fctx.moveTo(leftTryX + line22Offset, top);
+    fctx.lineTo(leftTryX + line22Offset, bottom);
+    fctx.moveTo(rightTryX - line22Offset, top);
+    fctx.lineTo(rightTryX - line22Offset, bottom);
+    fctx.stroke();
 
-  // 22-meter lines
-  const line22Offset = playW * 0.22;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(leftTryX + line22Offset, top);
-  ctx.lineTo(leftTryX + line22Offset, bottom);
-  ctx.moveTo(rightTryX - line22Offset, top);
-  ctx.lineTo(rightTryX - line22Offset, bottom);
-  ctx.stroke();
+    const line10Offset = playW * 0.1;
+    fctx.save();
+    fctx.setLineDash([8, 8]);
+    fctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    fctx.beginPath();
+    fctx.moveTo(centerX - line10Offset, top);
+    fctx.lineTo(centerX - line10Offset, bottom);
+    fctx.moveTo(centerX + line10Offset, top);
+    fctx.lineTo(centerX + line10Offset, bottom);
+    fctx.stroke();
+    fctx.restore();
 
-  // 10-meter dashed lines on each side of halfway
-  const line10Offset = playW * 0.10;
-  ctx.save();
-  ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
-  ctx.beginPath();
-  ctx.moveTo(centerX - line10Offset, top);
-  ctx.lineTo(centerX - line10Offset, bottom);
-  ctx.moveTo(centerX + line10Offset, top);
-  ctx.lineTo(centerX + line10Offset, bottom);
-  ctx.stroke();
-  ctx.restore();
+    const mark5YTop = top + fieldH * 0.08;
+    const mark5YBot = bottom - fieldH * 0.08;
+    const mark15YTop = top + fieldH * 0.22;
+    const mark15YBot = bottom - fieldH * 0.22;
 
-  // 5-meter & 15-meter dashed touchline markings
-  const mark5YTop = top + fieldH * 0.08;
-  const mark5YBot = bottom - fieldH * 0.08;
-  const mark15YTop = top + fieldH * 0.22;
-  const mark15YBot = bottom - fieldH * 0.22;
+    fctx.save();
+    fctx.setLineDash([6, 10]);
+    fctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    fctx.lineWidth = 1.5;
+    fctx.beginPath();
+    fctx.moveTo(leftTryX, mark5YTop);
+    fctx.lineTo(rightTryX, mark5YTop);
+    fctx.moveTo(leftTryX, mark5YBot);
+    fctx.lineTo(rightTryX, mark5YBot);
+    fctx.moveTo(leftTryX, mark15YTop);
+    fctx.lineTo(rightTryX, mark15YTop);
+    fctx.moveTo(leftTryX, mark15YBot);
+    fctx.lineTo(rightTryX, mark15YBot);
+    fctx.stroke();
+    fctx.restore();
 
-  ctx.save();
-  ctx.setLineDash([6, 10]);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(leftTryX, mark5YTop);
-  ctx.lineTo(rightTryX, mark5YTop);
-  ctx.moveTo(leftTryX, mark5YBot);
-  ctx.lineTo(rightTryX, mark5YBot);
-  ctx.moveTo(leftTryX, mark15YTop);
-  ctx.lineTo(rightTryX, mark15YTop);
-  ctx.moveTo(leftTryX, mark15YBot);
-  ctx.lineTo(rightTryX, mark15YBot);
-  ctx.stroke();
-  ctx.restore();
+    const postHalfSpan = 26;
+    fctx.strokeStyle = "#facc15";
+    fctx.lineWidth = 3;
+    fctx.beginPath();
+    fctx.moveTo(leftTryX, centerY - postHalfSpan);
+    fctx.lineTo(leftTryX - 6, centerY - postHalfSpan);
+    fctx.moveTo(leftTryX, centerY + postHalfSpan);
+    fctx.lineTo(leftTryX - 6, centerY + postHalfSpan);
+    fctx.moveTo(leftTryX - 3, centerY - postHalfSpan);
+    fctx.lineTo(leftTryX - 3, centerY + postHalfSpan);
+    fctx.moveTo(rightTryX, centerY - postHalfSpan);
+    fctx.lineTo(rightTryX + 6, centerY - postHalfSpan);
+    fctx.moveTo(rightTryX, centerY + postHalfSpan);
+    fctx.lineTo(rightTryX + 6, centerY + postHalfSpan);
+    fctx.moveTo(rightTryX + 3, centerY - postHalfSpan);
+    fctx.lineTo(rightTryX + 3, centerY + postHalfSpan);
+    fctx.stroke();
 
-  // Goal posts on try lines
-  const postHalfSpan = 26;
-  ctx.strokeStyle = "#facc15";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  // Left goal posts
-  ctx.moveTo(leftTryX, centerY - postHalfSpan);
-  ctx.lineTo(leftTryX - 6, centerY - postHalfSpan);
-  ctx.moveTo(leftTryX, centerY + postHalfSpan);
-  ctx.lineTo(leftTryX - 6, centerY + postHalfSpan);
-  ctx.moveTo(leftTryX - 3, centerY - postHalfSpan);
-  ctx.lineTo(leftTryX - 3, centerY + postHalfSpan);
-  // Right goal posts
-  ctx.moveTo(rightTryX, centerY - postHalfSpan);
-  ctx.lineTo(rightTryX + 6, centerY - postHalfSpan);
-  ctx.moveTo(rightTryX, centerY + postHalfSpan);
-  ctx.lineTo(rightTryX + 6, centerY + postHalfSpan);
-  ctx.moveTo(rightTryX + 3, centerY - postHalfSpan);
-  ctx.lineTo(rightTryX + 3, centerY + postHalfSpan);
-  ctx.stroke();
+    fctx.restore();
+    isFieldCached = true;
+  }
 
-  ctx.restore();
+  ctx.drawImage(fieldCache, 0, 0);
 }
 
 function drawOverlayText(title, subtitle) {
