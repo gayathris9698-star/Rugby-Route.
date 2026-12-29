@@ -27,6 +27,19 @@ function resetPlayer() {
   player.y = canvas.height / 2;
 }
 
+let defenders = [];
+
+function createDefenders() {
+  defenders = [
+    { x: 300, y: 150, radius: 16, color: "#dc2626" },
+    { x: 380, y: 360, radius: 16, color: "#dc2626" },
+    { x: 500, y: 240, radius: 16, color: "#dc2626" },
+    { x: 630, y: 130, radius: 16, color: "#dc2626" },
+    { x: 680, y: 390, radius: 16, color: "#dc2626" },
+    { x: 770, y: 270, radius: 16, color: "#dc2626" },
+  ];
+}
+
 function clearCanvas() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
@@ -204,9 +217,39 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function drawDefenders() {
+  ctx.save();
+  for (const defender of defenders) {
+    // Drop shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(
+      defender.x,
+      defender.y + defender.radius * 0.75,
+      defender.radius * 0.9,
+      defender.radius * 0.45,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    // Defender jersey body
+    ctx.fillStyle = defender.color;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(defender.x, defender.y, defender.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function render() {
   clearCanvas();
   drawField();
+  drawDefenders();
   drawPlayer();
 
   if (!gameState.isRunning) {
@@ -247,6 +290,7 @@ function resetGame() {
   scoreEl.textContent = gameState.score;
   levelEl.textContent = gameState.level;
   resetPlayer();
+  createDefenders();
   render();
 }
 
@@ -254,6 +298,7 @@ function init() {
   startBtn.addEventListener("click", startGame);
   resetBtn.addEventListener("click", resetGame);
   resetPlayer();
+  createDefenders();
   render();
 }
 
