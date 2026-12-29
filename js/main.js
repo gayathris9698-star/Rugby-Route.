@@ -182,9 +182,44 @@ function drawOverlayText(title, subtitle) {
   ctx.restore();
 }
 
+const keys = {};
+
+window.addEventListener("keydown", (e) => {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+  }
+  keys[e.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+
 function update(deltaTime) {
-  // Game logic updates will go here in upcoming phases
-  void deltaTime;
+  let dx = 0;
+  let dy = 0;
+
+  if (keys["arrowup"] || keys["w"]) dy -= 1;
+  if (keys["arrowdown"] || keys["s"]) dy += 1;
+  if (keys["arrowleft"] || keys["a"]) dx -= 1;
+  if (keys["arrowright"] || keys["d"]) dx += 1;
+
+  if (dx !== 0 && dy !== 0) {
+    const inv = 1 / Math.SQRT2;
+    dx *= inv;
+    dy *= inv;
+  }
+
+  player.x += dx * player.speed * deltaTime;
+  player.y += dy * player.speed * deltaTime;
+
+  const minX = 24 + player.radius;
+  const maxX = canvas.width - 24 - player.radius;
+  const minY = 20 + player.radius;
+  const maxY = canvas.height - 20 - player.radius;
+
+  player.x = Math.max(minX, Math.min(maxX, player.x));
+  player.y = Math.max(minY, Math.min(maxY, player.y));
 }
 
 function drawPlayer() {
