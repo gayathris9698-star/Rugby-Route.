@@ -44,6 +44,7 @@ const gameState = {
   timeLeft: LEVEL_TIME_SECONDS,
   level: 1,
   selectedRoute: "center",
+  autoRun: false,
   step1Cleared: false,
   lastTime: 0,
   animationId: null,
@@ -336,6 +337,12 @@ window.addEventListener("keydown", (e) => {
     startGame();
     return;
   }
+  if ((e.key === "Enter" || e.key === "Tab") && gameState.isRunning) {
+    gameState.autoRun = true;
+  }
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(e.key.toLowerCase())) {
+    gameState.autoRun = false;
+  }
   if (e.key === "1") selectRoute("top");
   if (e.key === "2") selectRoute("center");
   if (e.key === "3") selectRoute("bottom");
@@ -511,11 +518,14 @@ function update(deltaTime) {
   if (keys["arrowleft"] || keys["a"]) dx -= 1;
   if (keys["arrowright"] || keys["d"]) dx += 1;
 
-  if (dx !== 0 && dy !== 0) {
-    const inv = 1 / Math.SQRT2;
-    dx *= inv;
-    dy *= inv;
-  } else if (dx === 0 && dy === 0 && (keys["enter"] || keys["tab"])) {
+  if (dx !== 0 || dy !== 0) {
+    gameState.autoRun = false;
+    if (dx !== 0 && dy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      dx *= inv;
+      dy *= inv;
+    }
+  } else if (gameState.autoRun || keys["enter"] || keys["tab"]) {
     const route = ROUTES[gameState.selectedRoute];
     if (route) {
       const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
@@ -854,6 +864,7 @@ function loadLevel(levelNum) {
   gameState.isGameOver = false;
   gameState.isWon = false;
   gameState.isTimeUp = false;
+  gameState.autoRun = false;
   gameState.step1Cleared = false;
   gameState.level = levelNum;
   gameState.timeLeft = levelNum >= 4 ? 25 : LEVEL_TIME_SECONDS;
