@@ -63,6 +63,31 @@ function resetPlayer() {
 let defenders = [];
 
 function createDefenders(level = 1) {
+  if (level === 5) {
+    defenders = [
+      // Wave 1: fast vertical gatekeepers
+      { x: 230, y: 130, radius: 16, color: "#dc2626", vx: 0, vy: 160 },
+      { x: 230, y: 410, radius: 16, color: "#dc2626", vx: 0, vy: -160 },
+      // Wave 2: diagonal sweepers + center anchor
+      { x: 355, y: 180, radius: 16, color: "#dc2626", vx: 80, vy: 145 },
+      { x: 355, y: 270, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 355, y: 360, radius: 16, color: "#dc2626", vx: -80, vy: -145 },
+      // Wave 3: tight corridor blockers
+      { x: 490, y: 95, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 490, y: 215, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 490, y: 325, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      { x: 490, y: 445, radius: 16, color: "#dc2626", vx: 0, vy: 0 },
+      // Wave 4: high-speed midfield interceptors
+      { x: 635, y: 150, radius: 16, color: "#dc2626", vx: -95, vy: 175 },
+      { x: 635, y: 390, radius: 16, color: "#dc2626", vx: 95, vy: -175 },
+      // Wave 5: try-line defense
+      { x: 760, y: 130, radius: 16, color: "#dc2626", vx: 0, vy: 130 },
+      { x: 760, y: 270, radius: 16, color: "#dc2626", vx: 0, vy: -185 },
+      { x: 760, y: 410, radius: 16, color: "#dc2626", vx: 0, vy: 130 },
+    ];
+    return;
+  }
+
   if (level === 4) {
     defenders = [
       // Narrow entry gate
@@ -300,7 +325,7 @@ function getGoalAreas() {
   const inGoalW = fieldW * 0.08;
   const goalX = canvas.width - padX - inGoalW;
 
-  if (gameState.level === 4) {
+  if (gameState.level === 4 || gameState.level === 5) {
     const zoneH = 135;
     return [
       { x: goalX, y: padY, width: inGoalW, height: zoneH, label: "TARGET A", requiredRoute: "top" },
@@ -670,8 +695,8 @@ function drawVictoryScreen() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const headline =
-    gameState.level === 4
-      ? "CHAMPION! ALL 4 LEVELS COMPLETE"
+    gameState.level === 5
+      ? "CHAMPIONSHIP WON! ALL 5 LEVELS COMPLETE"
       : `TRY SCORED! LEVEL ${gameState.level} COMPLETE`;
   ctx.fillText(headline, cx, cy - 42);
 
@@ -686,9 +711,9 @@ function drawVictoryScreen() {
   ctx.fillStyle = "#a7f3d0";
   ctx.font = "16px system-ui, sans-serif";
   const actionHint =
-    gameState.level < 4
+    gameState.level < 5
       ? `Press Start Game to advance to Level ${gameState.level + 1}`
-      : "Press Reset to play again";
+      : "Grand Champion! Press Reset to play again";
   ctx.fillText(actionHint, cx, cy + 52);
 
   ctx.restore();
@@ -769,7 +794,7 @@ function loadLevel(levelNum) {
   gameState.isTimeUp = false;
   gameState.step1Cleared = false;
   gameState.level = levelNum;
-  gameState.timeLeft = levelNum === 4 ? 25 : LEVEL_TIME_SECONDS;
+  gameState.timeLeft = levelNum >= 4 ? 25 : LEVEL_TIME_SECONDS;
   timerEl.textContent = gameState.timeLeft;
   levelEl.textContent = gameState.level;
   setStatus("Ready", "ready");
@@ -779,7 +804,7 @@ function loadLevel(levelNum) {
 
 function startGame() {
   if (gameState.isRunning) return;
-  if (gameState.isWon && gameState.level < 4) {
+  if (gameState.isWon && gameState.level < 5) {
     loadLevel(gameState.level + 1);
   } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     resetGame();
