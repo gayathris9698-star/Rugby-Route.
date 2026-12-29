@@ -63,6 +63,24 @@ function resetPlayer() {
 let defenders = [];
 
 function createDefenders(level = 1) {
+  if (level === 3) {
+    defenders = [
+      { x: 250, y: 120, radius: 16, color: "#dc2626", vy: 120 },
+      { x: 250, y: 270, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 250, y: 420, radius: 16, color: "#dc2626", vy: -120 },
+      { x: 380, y: 185, radius: 16, color: "#dc2626", vy: -135 },
+      { x: 380, y: 355, radius: 16, color: "#dc2626", vy: 135 },
+      { x: 510, y: 110, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 510, y: 270, radius: 16, color: "#dc2626", vy: 150 },
+      { x: 510, y: 430, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 640, y: 190, radius: 16, color: "#dc2626", vy: 140 },
+      { x: 640, y: 350, radius: 16, color: "#dc2626", vy: -140 },
+      { x: 760, y: 150, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 760, y: 390, radius: 16, color: "#dc2626", vy: 0 },
+    ];
+    return;
+  }
+
   if (level === 2) {
     defenders = [
       { x: 280, y: 140, radius: 16, color: "#dc2626", vy: 95 },
@@ -606,7 +624,9 @@ function drawVictoryScreen() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const headline =
-    gameState.level === 2 ? "CHAMPION! ALL LEVELS COMPLETE" : "TRY SCORED! LEVEL 1 COMPLETE";
+    gameState.level === 3
+      ? "CHAMPION! ALL 3 LEVELS COMPLETE"
+      : `TRY SCORED! LEVEL ${gameState.level} COMPLETE`;
   ctx.fillText(headline, cx, cy - 42);
 
   ctx.fillStyle = "#ffffff";
@@ -620,8 +640,8 @@ function drawVictoryScreen() {
   ctx.fillStyle = "#a7f3d0";
   ctx.font = "16px system-ui, sans-serif";
   const actionHint =
-    gameState.level === 1
-      ? "Press Start Game to advance to Level 2"
+    gameState.level < 3
+      ? `Press Start Game to advance to Level ${gameState.level + 1}`
       : "Press Reset to play again";
   ctx.fillText(actionHint, cx, cy + 52);
 
@@ -713,8 +733,8 @@ function loadLevel(levelNum) {
 
 function startGame() {
   if (gameState.isRunning) return;
-  if (gameState.isWon && gameState.level === 1) {
-    loadLevel(2);
+  if (gameState.isWon && gameState.level < 3) {
+    loadLevel(gameState.level + 1);
   } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     resetGame();
   }
