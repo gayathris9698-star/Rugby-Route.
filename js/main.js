@@ -13,17 +13,29 @@ const ROUTES = {
   bottom: { label: "Bottom Wing", targetY: canvas.height - 110, color: "#fbbf24" },
 };
 
+const BEST_SCORE_KEY = "rugbyRouteBestScore";
+
 const gameState = {
   isRunning: false,
   isGameOver: false,
   isWon: false,
   score: 0,
+  bestScore: Number(localStorage.getItem(BEST_SCORE_KEY)) || 0,
   level: 1,
   selectedRoute: "center",
   step1Cleared: false,
   lastTime: 0,
   animationId: null,
 };
+
+function addScore(points) {
+  gameState.score += points;
+  scoreEl.textContent = gameState.score;
+  if (gameState.score > gameState.bestScore) {
+    gameState.bestScore = gameState.score;
+    localStorage.setItem(BEST_SCORE_KEY, String(gameState.bestScore));
+  }
+}
 
 const player = {
   x: 130,
@@ -317,12 +329,11 @@ function update(deltaTime) {
     const distToStep1 = Math.hypot(player.x - step1X, player.y - step1Y);
     if (distToStep1 < player.radius + 20) {
       gameState.step1Cleared = true;
-      gameState.score += 50;
-      scoreEl.textContent = gameState.score;
+      addScore(50);
     }
   } else if (checkGoalReached()) {
-    gameState.score += 100;
-    scoreEl.textContent = gameState.score;
+    const routeBonus = validateSelectedRoute().isValid ? 50 : 0;
+    addScore(100 + routeBonus);
     gameState.isRunning = false;
     gameState.isWon = true;
   }
@@ -488,9 +499,15 @@ function render() {
   drawPlayer();
 
   if (gameState.isWon) {
-    drawOverlayText("Try Scored! Level 1 Complete", "Press Reset or Start Game to play again");
+    drawOverlayText(
+      "Try Scored! Level 1 Complete",
+      `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to play again`
+    );
   } else if (gameState.isGameOver) {
-    drawOverlayText("Tackled!", "Press Reset or Start Game to try again");
+    drawOverlayText(
+      "Tackled!",
+      `Score: ${gameState.score} | Best: ${gameState.bestScore} — Press Reset to try again`
+    );
   } else if (!gameState.isRunning) {
     drawOverlayText("Rugby Route", "Press Start Game to kick off");
   }
