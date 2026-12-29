@@ -209,6 +209,39 @@ window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
+function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  const projX = x1 + t * dx;
+  const projY = y1 + t * dy;
+  return Math.hypot(px - projX, py - projY);
+}
+
+function validateSelectedRoute() {
+  const route = ROUTES[gameState.selectedRoute];
+  if (!route) return { isValid: false, blockedBy: 0 };
+
+  const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
+  const bendX = Math.min(player.x + 120, tryLineX - 40);
+
+  let blockedBy = 0;
+  for (const defender of defenders) {
+    const clearance = player.radius + defender.radius;
+    const d1 = pointToSegmentDistance(defender.x, defender.y, player.x, player.y, bendX, route.targetY);
+    const d2 = pointToSegmentDistance(defender.x, defender.y, bendX, route.targetY, tryLineX, route.targetY);
+    if (d1 < clearance || d2 < clearance) {
+      blockedBy += 1;
+    }
+  }
+
+  return { isValid: blockedBy === 0, blockedBy };
+}
+
 function checkDefenderCollisions() {
   for (const defender of defenders) {
     const dist = Math.hypot(player.x - defender.x, player.y - defender.y);
@@ -289,10 +322,12 @@ function drawRoutePreview() {
 
   const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
   const bendX = Math.min(player.x + 120, tryLineX - 40);
+  const validation = validateSelectedRoute();
+  const previewColor = validation.isValid ? route.color : "#f87171";
 
   ctx.save();
   ctx.setLineDash([10, 8]);
-  ctx.strokeStyle = route.color;
+  ctx.strokeStyle = previewColor;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(player.x, player.y);
@@ -302,13 +337,26 @@ function drawRoutePreview() {
 
   // Arrowhead at try line
   ctx.setLineDash([]);
-  ctx.fillStyle = route.color;
+  ctx.fillStyle = previewColor;
   ctx.beginPath();
   ctx.moveTo(tryLineX + 6, route.targetY);
   ctx.lineTo(tryLineX - 8, route.targetY - 7);
   ctx.lineTo(tryLineX - 8, route.targetY + 7);
   ctx.closePath();
   ctx.fill();
+
+  // Route validation status badge
+  ctx.fillStyle = "rgba(17, 24, 39, 0.8)";
+  ctx.fillRect(32, 28, 175, 28);
+  ctx.fillStyle = validation.isValid ? "#34d399" : "#f87171";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(
+    validation.isValid ? "Route: Clear to Try Line" : `Route: Blocked (${validation.blockedBy})`,
+    42,
+    42
+  );
 
   // Step 1 checkpoint marker
   const step1X = 430;
