@@ -257,22 +257,29 @@ function getGoalAreas() {
   if (gameState.level === 2) {
     const zoneH = 165;
     return [
-      { x: goalX, y: padY, width: inGoalW, height: zoneH, label: "TARGET A" },
-      { x: goalX, y: padY + fieldH - zoneH, width: inGoalW, height: zoneH, label: "TARGET B" },
+      { x: goalX, y: padY, width: inGoalW, height: zoneH, label: "TARGET A", requiredRoute: "top" },
+      { x: goalX, y: padY + fieldH - zoneH, width: inGoalW, height: zoneH, label: "TARGET B", requiredRoute: "bottom" },
     ];
   }
 
-  return [{ x: goalX, y: padY, width: inGoalW, height: fieldH, label: "TRY ZONE" }];
+  return [{ x: goalX, y: padY, width: inGoalW, height: fieldH, label: "TRY ZONE", requiredRoute: null }];
 }
 
 function checkGoalReached() {
   const goals = getGoalAreas();
-  return goals.some(
-    (goal) =>
+  for (const goal of goals) {
+    const inGoal =
       player.x + player.radius >= goal.x &&
       player.y >= goal.y &&
-      player.y <= goal.y + goal.height
-  );
+      player.y <= goal.y + goal.height;
+    if (!inGoal) continue;
+    if (goal.requiredRoute && goal.requiredRoute !== gameState.selectedRoute) {
+      setStatus("Wrong Target! Match Route", "danger");
+      return false;
+    }
+    return true;
+  }
+  return false;
 }
 
 function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
@@ -533,14 +540,21 @@ function drawDefenders() {
 function drawGoalArea() {
   const goals = getGoalAreas();
   for (const goal of goals) {
+    const isRouteMatch = !goal.requiredRoute || goal.requiredRoute === gameState.selectedRoute;
     ctx.save();
-    ctx.fillStyle = gameState.step1Cleared
-      ? "rgba(52, 211, 153, 0.22)"
-      : "rgba(250, 204, 21, 0.14)";
+    ctx.fillStyle = !isRouteMatch
+      ? "rgba(107, 114, 128, 0.18)"
+      : gameState.step1Cleared
+        ? "rgba(52, 211, 153, 0.25)"
+        : "rgba(250, 204, 21, 0.18)";
     ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
 
-    ctx.strokeStyle = gameState.step1Cleared ? "#34d399" : "#facc15";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = !isRouteMatch
+      ? "#6b7280"
+      : gameState.step1Cleared
+        ? "#34d399"
+        : "#facc15";
+    ctx.lineWidth = isRouteMatch ? 2.5 : 1.5;
     ctx.strokeRect(goal.x, goal.y, goal.width, goal.height);
 
     ctx.fillStyle = "#ffffff";
