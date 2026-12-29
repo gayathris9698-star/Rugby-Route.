@@ -297,8 +297,12 @@ function drawOverlayText(title, subtitle) {
 const keys = {};
 
 window.addEventListener("keydown", (e) => {
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
     e.preventDefault();
+  }
+  if ((e.key === " " || e.key === "Enter") && !gameState.isRunning) {
+    startGame();
+    return;
   }
   if (e.key === "1") selectRoute("top");
   if (e.key === "2") selectRoute("center");
