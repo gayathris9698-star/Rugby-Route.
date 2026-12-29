@@ -297,7 +297,7 @@ function drawOverlayText(title, subtitle) {
 const keys = {};
 
 window.addEventListener("keydown", (e) => {
-  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Tab"].includes(e.key)) {
     e.preventDefault();
   }
   if ((e.key === " " || e.key === "Enter") && !gameState.isRunning) {
@@ -482,6 +482,26 @@ function update(deltaTime) {
     const inv = 1 / Math.SQRT2;
     dx *= inv;
     dy *= inv;
+  } else if (dx === 0 && dy === 0 && (keys["enter"] || keys["tab"])) {
+    const route = ROUTES[gameState.selectedRoute];
+    if (route) {
+      const tryLineX = canvas.width - 24 - (canvas.width - 48) * 0.08;
+      const targetX = tryLineX + player.radius;
+      const targetY = route.targetY;
+      const dyToLane = targetY - player.y;
+
+      if (Math.abs(dyToLane) > 4) {
+        const dist = Math.hypot(120, dyToLane);
+        dx = 120 / dist;
+        dy = dyToLane / dist;
+      } else {
+        player.y = targetY;
+        if (targetX - player.x > 0) {
+          dx = 1;
+          dy = 0;
+        }
+      }
+    }
   }
 
   player.x += dx * player.speed * deltaTime;
