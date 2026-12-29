@@ -65,26 +65,26 @@ let defenders = [];
 function createDefenders(level = 1) {
   if (level === 2) {
     defenders = [
-      { x: 280, y: 140, radius: 16, color: "#dc2626" },
-      { x: 280, y: 270, radius: 16, color: "#dc2626" },
-      { x: 280, y: 400, radius: 16, color: "#dc2626" },
-      { x: 450, y: 195, radius: 16, color: "#dc2626" },
-      { x: 450, y: 345, radius: 16, color: "#dc2626" },
-      { x: 610, y: 110, radius: 16, color: "#dc2626" },
-      { x: 610, y: 270, radius: 16, color: "#dc2626" },
-      { x: 610, y: 430, radius: 16, color: "#dc2626" },
-      { x: 750, y: 270, radius: 16, color: "#dc2626" },
+      { x: 280, y: 140, radius: 16, color: "#dc2626", vy: 95 },
+      { x: 280, y: 270, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 280, y: 400, radius: 16, color: "#dc2626", vy: -95 },
+      { x: 450, y: 195, radius: 16, color: "#dc2626", vy: 115 },
+      { x: 450, y: 345, radius: 16, color: "#dc2626", vy: -115 },
+      { x: 610, y: 110, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 610, y: 270, radius: 16, color: "#dc2626", vy: 130 },
+      { x: 610, y: 430, radius: 16, color: "#dc2626", vy: 0 },
+      { x: 750, y: 270, radius: 16, color: "#dc2626", vy: -140 },
     ];
     return;
   }
 
   defenders = [
-    { x: 310, y: 185, radius: 16, color: "#dc2626" },
-    { x: 310, y: 355, radius: 16, color: "#dc2626" },
-    { x: 520, y: 120, radius: 16, color: "#dc2626" },
-    { x: 520, y: 270, radius: 16, color: "#dc2626" },
-    { x: 690, y: 210, radius: 16, color: "#dc2626" },
-    { x: 690, y: 390, radius: 16, color: "#dc2626" },
+    { x: 310, y: 185, radius: 16, color: "#dc2626", vy: 0 },
+    { x: 310, y: 355, radius: 16, color: "#dc2626", vy: 0 },
+    { x: 520, y: 120, radius: 16, color: "#dc2626", vy: 80 },
+    { x: 520, y: 270, radius: 16, color: "#dc2626", vy: 0 },
+    { x: 690, y: 210, radius: 16, color: "#dc2626", vy: -80 },
+    { x: 690, y: 390, radius: 16, color: "#dc2626", vy: 0 },
   ];
 }
 
@@ -318,6 +318,22 @@ function checkDefenderCollisions() {
   return false;
 }
 
+function updateDefenders(deltaTime) {
+  for (const defender of defenders) {
+    if (!defender.vy) continue;
+    defender.y += defender.vy * deltaTime;
+    const minY = 20 + defender.radius;
+    const maxY = canvas.height - 20 - defender.radius;
+    if (defender.y <= minY) {
+      defender.y = minY;
+      defender.vy = Math.abs(defender.vy);
+    } else if (defender.y >= maxY) {
+      defender.y = maxY;
+      defender.vy = -Math.abs(defender.vy);
+    }
+  }
+}
+
 function update(deltaTime) {
   gameState.timeLeft = Math.max(0, gameState.timeLeft - deltaTime);
   timerEl.textContent = Math.ceil(gameState.timeLeft);
@@ -353,6 +369,8 @@ function update(deltaTime) {
 
   player.x = Math.max(minX, Math.min(maxX, player.x));
   player.y = Math.max(minY, Math.min(maxY, player.y));
+
+  updateDefenders(deltaTime);
 
   if (checkDefenderCollisions()) {
     gameState.isRunning = false;
@@ -502,7 +520,7 @@ function drawDefenders() {
 
     // Defender jersey body
     ctx.fillStyle = defender.color;
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = defender.vy ? "#facc15" : "#ffffff";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(defender.x, defender.y, defender.radius, 0, Math.PI * 2);
