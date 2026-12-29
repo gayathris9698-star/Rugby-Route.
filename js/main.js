@@ -14,6 +14,19 @@ const gameState = {
   animationId: null,
 };
 
+const player = {
+  x: 130,
+  y: canvas.height / 2,
+  radius: 16,
+  speed: 240,
+  color: "#2563eb",
+};
+
+function resetPlayer() {
+  player.x = 130;
+  player.y = canvas.height / 2;
+}
+
 function clearCanvas() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
@@ -161,9 +174,40 @@ function update(deltaTime) {
   void deltaTime;
 }
 
+function drawPlayer() {
+  ctx.save();
+
+  // Drop shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.beginPath();
+  ctx.ellipse(player.x, player.y + player.radius * 0.75, player.radius * 0.9, player.radius * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Player jersey body
+  ctx.fillStyle = player.color;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Rugby ball tucked on the right side
+  ctx.fillStyle = "#92400e";
+  ctx.strokeStyle = "#fef3c7";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(player.x + player.radius * 0.65, player.y + 2, 7, 4.5, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function render() {
   clearCanvas();
   drawField();
+  drawPlayer();
 
   if (!gameState.isRunning) {
     drawOverlayText("Rugby Route", "Press Start Game to kick off");
@@ -202,12 +246,14 @@ function resetGame() {
   gameState.level = 1;
   scoreEl.textContent = gameState.score;
   levelEl.textContent = gameState.level;
+  resetPlayer();
   render();
 }
 
 function init() {
   startBtn.addEventListener("click", startGame);
   resetBtn.addEventListener("click", resetGame);
+  resetPlayer();
   render();
 }
 
