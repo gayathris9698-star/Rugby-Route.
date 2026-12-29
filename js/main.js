@@ -247,6 +247,12 @@ window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
+window.addEventListener("blur", () => {
+  for (const key in keys) {
+    keys[key] = false;
+  }
+});
+
 function getGoalAreas() {
   const padX = 24;
   const padY = 20;
@@ -676,7 +682,8 @@ function render() {
 }
 
 function gameLoop(timestamp) {
-  const deltaTime = (timestamp - gameState.lastTime) / 1000;
+  const rawDelta = (timestamp - gameState.lastTime) / 1000;
+  const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
   gameState.lastTime = timestamp;
 
   if (gameState.isRunning) {
@@ -725,6 +732,9 @@ function resetGame() {
   if (gameState.animationId !== null) {
     cancelAnimationFrame(gameState.animationId);
     gameState.animationId = null;
+  }
+  for (const key in keys) {
+    keys[key] = false;
   }
   gameState.score = 0;
   scoreEl.textContent = gameState.score;
