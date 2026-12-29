@@ -583,6 +583,45 @@ function drawGoalArea() {
   }
 }
 
+function drawVictoryScreen() {
+  ctx.save();
+  ctx.fillStyle = "rgba(6, 40, 30, 0.78)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+
+  ctx.strokeStyle = "#34d399";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(cx - 260, cy - 95, 520, 190);
+
+  ctx.fillStyle = "#facc15";
+  ctx.font = "bold 34px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const headline =
+    gameState.level === 2 ? "CHAMPION! ALL LEVELS COMPLETE" : "TRY SCORED! LEVEL 1 COMPLETE";
+  ctx.fillText(headline, cx, cy - 42);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.fillText(
+    `Score: ${gameState.score}   |   Best: ${gameState.bestScore}   |   Time Left: ${Math.ceil(gameState.timeLeft)}s`,
+    cx,
+    cy + 6
+  );
+
+  ctx.fillStyle = "#a7f3d0";
+  ctx.font = "16px system-ui, sans-serif";
+  const actionHint =
+    gameState.level === 1
+      ? "Press Start Game to advance to Level 2"
+      : "Press Reset to play again";
+  ctx.fillText(actionHint, cx, cy + 52);
+
+  ctx.restore();
+}
+
 function render() {
   clearCanvas();
   drawField();
@@ -592,14 +631,7 @@ function render() {
   drawPlayer();
 
   if (gameState.isWon) {
-    const nextHint =
-      gameState.level === 1
-        ? "Press Start Game for Level 2"
-        : "Press Reset to play again";
-    drawOverlayText(
-      `Try Scored! Level ${gameState.level} Complete`,
-      `Score: ${gameState.score} | Best: ${gameState.bestScore} — ${nextHint}`
-    );
+    drawVictoryScreen();
   } else if (gameState.isTimeUp) {
     drawOverlayText(
       "Time's Up!",
