@@ -349,21 +349,33 @@ window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Tab"].includes(e.key)) {
     e.preventDefault();
   }
-  if ((e.key === " " || e.key === "Enter") && !gameState.isRunning) {
-    startGame();
-    return;
+  const lowerKey = e.key.toLowerCase();
+
+  if (!e.repeat) {
+    if ((e.key === " " || e.key === "Enter") && (!gameState.isRunning || gameState.isPaused)) {
+      startGame();
+      return;
+    }
+    if ((lowerKey === "p" || e.key === "Escape") && gameState.isRunning) {
+      togglePause();
+      return;
+    }
+    if ((e.key === "Enter" || e.key === "Tab") && gameState.isRunning && !gameState.isPaused) {
+      gameState.autoRun = true;
+    }
+    if (e.key === "1") selectRoute("top");
+    if (e.key === "2") selectRoute("center");
+    if (e.key === "3") selectRoute("bottom");
+    if (lowerKey === "r") {
+      resetGame();
+      return;
+    }
   }
-  if ((e.key === "Enter" || e.key === "Tab") && gameState.isRunning) {
-    gameState.autoRun = true;
-  }
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(e.key.toLowerCase())) {
+
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(lowerKey)) {
     gameState.autoRun = false;
   }
-  if (e.key === "1") selectRoute("top");
-  if (e.key === "2") selectRoute("center");
-  if (e.key === "3") selectRoute("bottom");
-  if (e.key.toLowerCase() === "r") resetGame();
-  keys[e.key.toLowerCase()] = true;
+  keys[lowerKey] = true;
 });
 
 window.addEventListener("keyup", (e) => {
@@ -522,7 +534,7 @@ function update(deltaTime) {
     gameState.isRunning = false;
     gameState.isTimeUp = true;
     setStatus("Time's Up", "danger");
-    updateStartButton();
+    updateControlButtons();
     return;
   }
 
@@ -580,7 +592,7 @@ function update(deltaTime) {
     gameState.isRunning = false;
     gameState.isGameOver = true;
     setStatus("Tackled", "danger");
-    updateStartButton();
+    updateControlButtons();
     return;
   }
 
@@ -603,7 +615,7 @@ function update(deltaTime) {
     gameState.isRunning = false;
     gameState.isWon = true;
     setStatus("Try Scored!", "win");
-    updateStartButton();
+    updateControlButtons();
   }
 }
 
@@ -851,32 +863,39 @@ function render() {
     drawGameOverScreen("TIME'S UP! GAME OVER");
   } else if (gameState.isGameOver) {
     drawGameOverScreen("TACKLED! GAME OVER");
+  } else if (gameState.isPaused) {
+    drawOverlayText("Paused", "Press P / Esc or Resume to continue");
   } else if (!gameState.isRunning) {
     drawOverlayText(
       "Rugby Route",
-      "Press Start Game • Move with Arrows/WASD or hold Enter/Tab"
+      "Start: Enter/Space • Move: Arrows/WASD • Auto-Run: Enter • Route: 1/2/3"
     );
   }
 }
 
 function gameLoop(timestamp) {
+  if (!gameState.isRunning || gameState.isPaused) {
+    gameState.animationId = null;
+    return;
+  }
+
   const rawDelta = (timestamp - gameState.lastTime) / 1000;
   const deltaTime = Math.min(Math.max(rawDelta, 0), 0.05);
   gameState.lastTime = timestamp;
 
-  if (gameState.isRunning) {
-    update(deltaTime);
-  }
-
+  update(deltaTime);
   render();
 
-  if (gameState.isRunning) {
+  if (gameState.isRunning && !gameState.isPaused) {
     gameState.animationId = requestAnimationFrame(gameLoop);
+  } else {
+    gameState.animationId = null;
   }
 }
 
 function loadLevel(levelNum) {
   gameState.isRunning = false;
+  gameState.isPaused = false;
   gameState.isGameOver = false;
   gameState.isWon = false;
   gameState.isTimeUp = false;
@@ -889,28 +908,65 @@ function loadLevel(levelNum) {
   setStatus("Ready", "ready");
   resetPlayer();
   createDefenders(levelNum);
-  updateStartButton();
+  updateControlButtons();
 }
 
 function startGame() {
-  if (gameState.isRunning) return;
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
+  if (gameState.isRunning && gameState.isPaused) {
+    togglePause();
+    return;
+  }
+  if (gameState.isRunning) return;
+
   if (gameState.isWon && gameState.level < 5) {
     loadLevel(gameState.level + 1);
   } else if (gameState.isGameOver || gameState.isWon || gameState.isTimeUp) {
     resetGame();
   }
+  if (gameState.animationId !== null) {
+    cancelAnimationFrame(gameState.animationId);
+    gameState.animationId = null;
+  }
   gameState.isRunning = true;
+  gameState.isPaused = false;
   gameState.isGameOver = false;
   gameState.isWon = false;
   gameState.isTimeUp = false;
   setStatus("Playing", "playing");
-  updateStartButton();
+  updateControlButtons();
   gameState.lastTime = performance.now();
   render();
   gameState.animationId = requestAnimationFrame(gameLoop);
+}
+
+function togglePause() {
+  if (!gameState.isRunning) return;
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+  gameState.isPaused = !gameState.isPaused;
+  if (gameState.isPaused) {
+    if (gameState.animationId !== null) {
+      cancelAnimationFrame(gameState.animationId);
+      gameState.animationId = null;
+    }
+    setStatus("Paused", "ready");
+    updateControlButtons();
+    render();
+  } else {
+    setStatus("Playing", "playing");
+    updateControlButtons();
+    gameState.lastTime = performance.now();
+    render();
+    gameState.animationId = requestAnimationFrame(gameLoop);
+  }
+}
+
+function exitToMenu() {
+  resetGame();
 }
 
 function resetGame() {
@@ -933,7 +989,9 @@ function resetGame() {
 
 function init() {
   startBtn.addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", togglePause);
   resetBtn.addEventListener("click", resetGame);
+  exitBtn.addEventListener("click", exitToMenu);
   routeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       selectRoute(btn.dataset.route);
